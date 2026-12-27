@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pink Móveis Gestão</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fff5f9;color:#392b35}
+header{background:#d94d91;color:white;padding:22px 18px}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;font-size:13px}
+main{padding:16px;max-width:850px;margin:auto}
+.card{background:white;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #0000000c}
+h2{font-size:18px;color:#b83278;margin-top:0}
+nav{display:flex;gap:7px;overflow-x:auto;padding:10px 0}
+nav button{white-space:nowrap;border:0;border-radius:20px;padding:11px 14px;background:#f4d5e5;color:#83335e}
+button.primary{background:#d94d91;color:white;border:0;border-radius:9px;padding:12px 17px;font-weight:bold}
+button.danger{background:#ffe5e5;color:#a22;border:0;padding:8px;border-radius:7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #e5c9d8;border-radius:8px;margin:6px 0 13px;font-size:15px;background:white}
+label{font-size:13px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{background:#fff0f7;padding:15px;border-radius:12px}
+.metric small{color:#80566d}
+.metric strong{display:block;font-size:21px;margin-top:8px;color:#b83278}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:10px 6px;border-bottom:1px solid #f0e0e9}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+.muted{color:#806b77;font-size:13px}
+.item{padding:12px 0;border-bottom:1px solid #f0e0e9}
+.item strong{display:block}
+#login{max-width:430px;margin:65px auto;padding:20px}
+footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<section id="login" class="card">
+<h1 style="color:#d94d91">🌸 Pink Móveis</h1>
+<h2>Gestão do negócio</h2>
+<p class="muted">Entre com seu e-mail. No primeiro acesso, crie sua senha neste aparelho.</p>
+<label>Usuário</label>
+<select id="email">
+<option value="edmarnsneto@gmail.com">Edmar Nunes</option>
+<option value="ticianamelo28@gmail.com">Ticiana Nunes</option>
+</select>
+<label>Senha</label>
+<input id="password" type="password" placeholder="Digite sua senha">
+<button class="primary" style="width:100%" onclick="login()">Entrar</button>
+<p id="loginmsg" class="muted"></p>
+</section>
+
+<div id="app" class="hidden">
+<header>
+<h1>🌸 Pink Móveis Gestão</h1>
+<p>Controle de vendas, comissões e resultados</p>
+</header>
+<main>
+<div class="muted" id="welcome"></div>
+<nav>
+<button onclick="show('dashboard')">Início</button>
+<button onclick="show('sales')">Vendas</button>
+<button onclick="show('clients')">Clientes</button>
+<button onclick="show('expenses')">Despesas</button>
+<button onclick="show('ads')">Anúncios</button>
+<button onclick="show('reports')">Relatórios</button>
+<button onclick="logout()">Sair</button>
+</nav>
+
+<section id="dashboard">
+<div class="card">
+<h2>Resumo financeiro</h2>
+<div class="grid">
+<div class="metric"><small>Comissões registradas</small><strong id="totalSales">R$ 0,00</strong></div>
+<div class="metric"><small>Recebido</small><strong id="received">R$ 0,00</strong></div>
+<div class="metric"><small>A receber</small><strong id="pending">R$ 0,00</strong></div>
+<div class="metric"><small>Despesas</small><strong id="totalExpenses">R$ 0,00</strong></div>
+</div>
+</div>
+<div class="card">
+<h2>Resultado do negócio</h2>
+<div class="metric"><small>Saldo após despesas e anúncios</small><strong id="profit">R$ 0,00</strong></div>
+<p class="muted">Valores calculados com base nos lançamentos cadastrados.</p>
+</div>
+<div class="card">
+<h2>Últimas movimentações</h2>
+<div id="recent"></div>
+</div>
+</section>
+
+<section id="sales" class="hidden">
+<div class="card">
+<h2>Registrar comissão / venda</h2>
+<label>Cliente</label><input id="sclient" placeholder="Nome do cliente">
+<label>Fábrica</label><input id="factory" placeholder="Nome da fábrica">
+<label>Produto</label><input id="product" placeholder="Ex.: sofá, mesa, guarda-roupa">
+<label>Valor da venda (R$)</label><input id="salevalue" type="number" step="0.01" placeholder="0,00">
+<label>Comissão recebida pela Pink (R$)</label><input id="commission" type="number" step="0.01" placeholder="0,00">
+<label>Status da comissão</label>
+<select id="status"><option value="Pendente">Pendente</option><option value="Recebido">Recebido</option></select>
+<label>Data</label><input id="sdate" type="date">
+<button class="primary" onclick="addSale()">Salvar lançamento</button>
+</div>
+<div class="card"><h2>Histórico de comissões</h2><div id="salelist"></div></div>
+</section>
+
+<section id="clients" class="hidden">
+<div class="card">
+<h2>Novo cliente</h2>
+<label>Nome</label><input id="cname" placeholder="Nome do cliente">
+<label>Telefone / WhatsApp</label><input id="phone" placeholder="(00) 00000-0000">
+<label>Instagram</label><input id="instagram" placeholder="@usuario">
+<label>Observações</label><textarea id="notes" placeholder="Preferências, produto de interesse..."></textarea>
+<button class="primary" onclick="addClient()">Cadastrar cliente</button>
+</div>
+<div class="card"><h2>Clientes cadastrados</h2><div id="clientlist"></div></div>
+</section>
+
+<section id="expenses" class="hidden">
+<div class="card">
+<h2>Registrar despesa</h2>
+<label>Descrição</label><input id="edesc" placeholder="Ex.: ferramenta, internet, transporte">
+<label>Valor (R$)</label><input id="evalue" type="number" step="0.01">
+<label>Categoria</label>
+<select id="ecat"><option>Operacional</option><option>Ferramentas</option><option>Transporte</option><option>Outros</option></select>
+<label>Data</label><input id="edate" type="date">
+<button class="primary" onclick="addExpense()">Salvar despesa</button>
+</div>
+<div class="card"><h2>Despesas cadastradas</h2><div id="expenselist"></div></div>
+</section>
+
+<section id="ads" class="hidden">
+<div class="card">
+<h2>Investimento em tráfego pago</h2>
+<label>Plataforma</label><select id="platform"><option>Instagram / Meta Ads</option><option>Facebook Ads</option><option>Outros</option></select>
+<label>Campanha</label><input id="campaign" placeholder="Nome da campanha">
+<label>Valor investido (R$)</label><input id="advalue" type="number" step="0.01">
+<label>Data</label><input id="addate" type="date">
+<label>Visualizações (opcional)</label><input id="views" type="number">
+<label>Contatos gerados (opcional)</label><input id="leads" type="number">
+<button class="primary" onclick="addAd()">Salvar anúncio</button>
+</div>
+<div class="card"><h2>Histórico de anúncios</h2><div id="adlist"></div></div>
+</section>
+
+<section id="reports" class="hidden">
+<div class="card">
+<h2>Relatório geral</h2>
+<div id="report"></div>
+<button class="primary" onclick="exportData()">Exportar dados em JSON</button>
+</div>
+<div class="card">
+<h2>Backup</h2>
+<p class="muted">Guarde uma cópia dos registros para não perder seus dados.</p>
+<input type="file" id="backupfile" accept=".json">
+<button class="primary" onclick="importData()">Restaurar backup</button>
+</div>
+</section>
+</main>
+<footer>Pink Móveis Gestão • Controle interno</footer>
+</div>
+
+<script>
+const KEY='pink_moveis_data_v1';
+const USERS=['edmarnsneto@gmail.com','ticianamelo28@gmail.com'];
+let db=JSON.parse(localStorage.getItem(KEY)||'{"sales":[],"clients":[],"expenses":[],"ads":[]}');
+let current='';
+function money(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function login(){
+ const email=document.getElementById('email').value;
+ const pass=document.getElementById('password').value;
+ if(!pass){document.getElementById('loginmsg').textContent='Digite uma senha.';return}
+ const key='pink_pass_'+email;
+ const stored=localStorage.getItem(key);
+ if(!stored){localStorage.setItem(key,pass);document.getElementById('loginmsg').textContent='Senha criada! Entre novamente.';return}
+ if(stored!==pass){document.getElementById('loginmsg').textContent='Senha incorreta.';return}
+ current=email;
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('app').classList.remove('hidden');
+ document.getElementById('welcome').textContent='Bem-vindo(a), '+(email===USERS[0]?'Edmar':'Ticiana')+'!';
+ render();
+}
+function logout(){current='';document.getElementById('app').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('password').value=''}
+function show(id){
+ ['dashboard','sales','clients','expenses','ads','reports'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ render();
+}
+function val(id){return document.getElementById(id).value}
+function clear(ids){ids.forEach(id=>document.getElementById(id).value='')}
+function addSale(){
+ if(!val('sclient')||Number(val('commission'))<0||val('commission')===''){alert('Informe cliente e comissão.');return}
+ db.sales.unshift({id:Date.now(),client:val('sclient'),factory:val('factory'),product:val('product'),value:Number(val('salevalue')||0),commission:Number(val('commission')),status:val('status'),date:val('sdate')||new Date().toISOString().slice(0,10)});
+ clear(['sclient','factory','product','salevalue','commission']);save();alert('Lançamento salvo!');
+}
+function addClient(){
+ if(!val('cname')){alert('Informe o nome.');return}
+ db.clients.unshift({id:Date.now(),name:val('cname'),phone:val('phone'),instagram:val('instagram'),notes:val('notes')});
+ clear(['cname','phone','instagram','notes']);save();alert('Cliente cadastrado!');
+}
+function addExpense(){
+ if(!val('edesc')||Number(val('evalue'))<=0){alert('Informe descrição e valor.');return}
+ db.expenses.unshift({id:Date.now(),desc:val('edesc'),value:Number(val('evalue')),cat:val('ecat'),date:val('edate')||new Date().toISOString().slice(0,10)});
+ clear(['edesc','evalue']);save();alert('Despesa salva!');
+}
+function addAd(){
+ if(Number(val('advalue'))<=0){alert('Informe o valor investido.');return}
+ db.ads.unshift({id:Date.now(),platform:val('platform'),campaign:val('campaign'),value:Number(val('advalue')),date:val('addate')||new Date().toISOString().slice(0,10),views:Number(val('views')||0),leads:Number(val('leads')||0)});
+ clear(['campaign','advalue','views','leads']);save();alert('Anúncio salvo!');
+}
+function del(type,id){
+ if(!confirm('Deseja realmente excluir este registro?'))return;
+ db[type]=db[type].filter(x=>x.id!==id);save();
+}
+function listSale(s){
+ return `<div class="item"><strong>${s.client} — ${money(s.commission)}</strong><span class="muted">${s.product||'Produto não informado'} • ${s.factory||'Fábrica não informada'} • ${s.date}</span><p>${s.status} ${s.value?' | Venda: '+money(s.value):''}</p><button class="danger" onclick="del('sales',${s.id})">Excluir</button></div>`;
+}
+function render(){
+ const total=db.sales.reduce((a,x)=>a+x.commission,0);
+ const received=db.sales.filter(x=>x.status==='Recebido').reduce((a,x)=>a+x.commission,0);
+ const pending=total-received;
+ const expenses=db.expenses.reduce((a,x)=>a+x.value,0);
+ const ads=db.ads.reduce((a,x)=>a+x.value,0);
+ document.getElementById('totalSales').textContent=money(total);
+ document.getElementById('received').textContent=money(received);
+ document.getElementById('pending').textContent=money(pending);
+ document.getElementById('totalExpenses').textContent=money(expenses+ads);
+ document.getElementById('profit').textContent=money(received-expenses-ads);
+ document.getElementById('salelist').innerHTML=db.sales.map(listSale).join('')||'<p class="muted">Nenhuma comissão cadastrada.</p>';
+ document.getElementById('clientlist').innerHTML=db.clients.map(c=>`<div class="item"><strong>${c.name}</strong>${c.phone||''} ${c.instagram||''}<p class="muted">${c.notes||''}</p><button class="danger" onclick="del('clients',${c.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhum cliente cadastrado.</p>';
+ document.getElementById('expenselist').innerHTML=db.expenses.map(e=>`<div class="item"><strong>${e.desc} — ${money(e.value)}</strong><span class="muted">${e.cat} • ${e.date}</span><br><button class="danger" onclick="del('expenses',${e.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhuma despesa.</p>';
+ document.getElementById('adlist').innerHTML=db.ads.map(a=>`<div class="item"><strong>${a.platform} — ${money(a.value)}</strong><span class="muted">${a.campaign} • ${a.date}<br>Visualizações: ${a.views} • Contatos: ${a.leads}</span><br><button class="danger" onclick="del('ads',${a.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhum anúncio.</p>';
+ document.getElementById('recent').innerHTML=db.sales.slice(0,5).map(s=>`<div class="item">${s.client} — ${money(s.commission)} (${s.status})</div>`).join('')||'<p class="muted">Seus lançamentos aparecerão aqui.</p>';
+ document.getElementById('report').innerHTML=`<p>Vendas registradas: <b>${db.sales.length}</b></p><p>Clientes: <b>${db.clients.length}</b></p><p>Comissões totais: <b>${money(total)}</b></p><p>Comissões recebidas: <b>${money(received)}</b></p><p>Comissões pendentes: <b>${money(pending)}</b></p><p>Despesas: <b>${money(expenses)}</b></p><p>Tráfego pago: <b>${money(ads)}</b></p><p>Resultado recebido após despesas: <b>${money(received-expenses-ads)}</b></p>`;
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-pink-moveis.json';a.click();URL.revokeObjectURL(a.href);
+}
+function importData(){
+ const file=document.getElementById('backupfile').files[0];if(!file){alert('Selecione o arquivo.');return}
+ const reader=new FileReader();
+ reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.sales||!data.clients||!data.expenses||!data.ads)throw Error();db=data;save();alert('Backup restaurado!')}catch(e){alert('Arquivo inválido.')}};
+ reader.readAsText(file);
+}
+</script>
+</body>
+</html>
