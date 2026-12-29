@@ -246,6 +246,232 @@ function importData(){
  reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.sales||!data.clients||!data.expenses||!data.ads)throw Error();db=data;save();alert('Backup restaurado!')}catch(e){alert('Arquivo inválido.')}};
  reader.readAsText(file);
 }
+/* ===== FINANCAS DA FAMILIA ===== */
+(function () {
+  if (document.getElementById('familia-financas-module')) return;
+
+  const STORAGE = 'pink_moveis_financas_familia';
+
+  let contas = [];
+  try {
+    contas = JSON.parse(localStorage.getItem(STORAGE) || '[]');
+  } catch (e) {
+    contas = [];
+  }
+
+  const salvar = () =>
+    localStorage.setItem(STORAGE, JSON.stringify(contas));
+
+  const moeda = valor =>
+    Number(valor).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    });
+
+  const escapar = texto =>
+    String(texto).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;',
+      '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #familia-financas-module {
+      margin: 24px 12px;
+      padding: 18px;
+      background: #171923;
+      color: white;
+      border-radius: 16px;
+      font-family: Arial, sans-serif;
+    }
+    #familia-financas-module h2 { margin-top: 0; }
+    #familia-financas-module input,
+    #familia-financas-module select {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0 12px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #252938;
+      color: white;
+    }
+    #familia-financas-module button {
+      padding: 11px 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #bd83df;
+      color: #171923;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #familia-financas-module .resumo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    #familia-financas-module .cartao {
+      padding: 13px;
+      border-radius: 10px;
+      background: #252938;
+    }
+    #familia-financas-module .conta {
+      background: #252938;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 10px;
+    }
+    #familia-financas-module .conta button {
+      margin: 8px 5px 0 0;
+      font-size: 12px;
+    }
+    #familia-financas-module .pago {
+      color: #63d99b;
+    }
+    #familia-financas-module .pendente {
+      color: #ffbd69;
+    }
+  `;
+  document.head.appendChild(estilo);
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <section id="familia-financas-module">
+      <h2>🏠 Finanças da Família</h2>
+      <p>Controle separado das contas pessoais e familiares.</p>
+
+      <div class="resumo">
+        <div class="cartao">
+          <small>Total pendente</small>
+          <h3 id="fam-pendente">R$ 0,00</h3>
+        </div>
+        <div class="cartao">
+          <small>Total pago</small>
+          <h3 id="fam-pago">R$ 0,00</h3>
+        </div>
+      </div>
+
+      <h3>➕ Cadastrar conta ou dívida</h3>
+
+      <form id="fam-form">
+        <label>Descrição da conta</label>
+        <input id="fam-descricao" required
+          placeholder="Ex.: Cartão, aluguel, empréstimo">
+
+        <label>Valor (R$)</label>
+        <input id="fam-valor" type="number"
+          min="0.01" step="0.01" required placeholder="0,00">
+
+        <label>Responsável</label>
+        <select id="fam-responsavel">
+          <option>Edmar</option>
+          <option>Ticiana</option>
+          <option>Família</option>
+        </select>
+
+        <label>Data de vencimento</label>
+        <input id="fam-data" type="date" required>
+
+        <button type="submit">Salvar conta</button>
+      </form>
+
+      <hr style="border-color:#444;margin:20px 0">
+
+      <h3>📋 Contas da família</h3>
+      <div id="fam-lista"></div>
+    </section>
+  `);
+
+  function atualizar() {
+    const pendente = contas
+      .filter(c => !c.pago)
+      .reduce((s, c) => s + c.valor, 0);
+
+    const pago = contas
+      .filter(c => c.pago)
+      .reduce((s, c) => s + c.valor, 0);
+
+    document.getElementById('fam-pendente').textContent =
+      moeda(pendente);
+
+    document.getElementById('fam-pago').textContent =
+      moeda(pago);
+
+    const lista = document.getElementById('fam-lista');
+
+    if (!contas.length) {
+      lista.innerHTML = '<p>Nenhuma conta cadastrada ainda.</p>';
+      return;
+    }
+
+    lista.innerHTML = contas.map(c => `
+      <div class="conta">
+        <strong>${escapar(c.descricao)}</strong>
+        <p>${moeda(c.valor)}</p>
+        <p>Responsável: ${escapar(c.responsavel)}</p>
+        <p>Vencimento: ${c.data.split('-').reverse().join('/')}</p>
+        <strong class="${c.pago ? 'pago' : 'pendente'}">
+          ${c.pago ? '✓ PAGO' : '● PENDENTE'}
+        </strong>
+        <br>
+        <button type="button" data-acao="pagar"
+          data-id="${c.id}">
+          ${c.pago ? 'Desmarcar pagamento' : 'Marcar como pago'}
+        </button>
+        <button type="button" data-acao="excluir"
+          data-id="${c.id}">
+          Excluir
+        </button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('fam-form')
+    .addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      contas.push({
+        id: Date.now().toString() + Math.random(),
+        descricao: document.getElementById('fam-descricao').value.trim(),
+        valor: Number(document.getElementById('fam-valor').value),
+        responsavel: document.getElementById('fam-responsavel').value,
+        data: document.getElementById('fam-data').value,
+        pago: false
+      });
+
+      salvar();
+      atualizar();
+      this.reset();
+    });
+
+  document.getElementById('fam-lista')
+    .addEventListener('click', function(e) {
+      const botao = e.target.closest('button[data-acao]');
+      if (!botao) return;
+
+      const id = botao.dataset.id;
+      const acao = botao.dataset.acao;
+
+      if (acao === 'pagar') {
+        contas = contas.map(c =>
+          c.id === id ? {...c, pago: !c.pago} : c
+        );
+      }
+
+      if (acao === 'excluir') {
+        if (!confirm('Deseja excluir esta conta?')) return;
+        contas = contas.filter(c => c.id !== id);
+      }
+
+      salvar();
+      atualizar();
+    });
+
+  atualizar();
+})();
+/* ===== FIM FINANCAS DA FAMILIA ===== */
+
+
 </script>
 </body>
 </html>
