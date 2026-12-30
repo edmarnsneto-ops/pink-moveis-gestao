@@ -216,8 +216,9 @@ function del(type,id){
  db[type]=db[type].filter(x=>x.id!==id);save();
 }
 function listSale(s){
- return `<div class="item"><strong>${s.client} — ${money(s.commission)}</strong><span class="muted">${s.product||'Produto não informado'} • ${s.factory||'Fábrica não informada'} • ${s.date}</span><p>${s.status} ${s.value?' | Venda: '+money(s.value):''}</p><button class="danger" onclick="del('sales',${s.id})">Excluir</button></div>`;
+ return `<div class="item"><strong>${s.client} — ${money(s.commission)}</strong><span class="muted">${s.product||'Produto não informado'} • ${s.factory||'Fábrica não informada'} • ${s.date}</span><p>${s.status} ${s.value?' | Venda: '+money(s.value):''}</p><button class="primary" onclick="toggleSaleStatus(${s.id})">${s.status==='Pendente'?'Marcar como recebido':'Marcar como pendente'}</button> <button class="danger" onclick="del('sales',${s.id})">Excluir</button></div>`;
 }
+
 function render(){
  const total=db.sales.reduce((a,x)=>a+x.commission,0);
  const received=db.sales.filter(x=>x.status==='Recebido').reduce((a,x)=>a+x.commission,0);
