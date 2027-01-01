@@ -432,9 +432,9 @@ function generateReceipt(id){
  </style></head><body>
  <div class="top"><h1>Pink Móveis</h1><div>Recibo de compra</div></div>
  <h2>RECIBO</h2>
- <p>A Pink Móveis agradece pela sua compra! É um prazer fazer parte desse momento. Agradecemos pela confiança e preferência.</p>
+ <p>Agradecemos por escolher a Pink Móveis. Ficamos à disposição e esperamos atendê-lo novamente.</p>
  <table>${fields.map(([k,v])=>`<tr><td>${receiptEscape(k)}</td><td>${receiptEscape(v||'—')}</td></tr>`).join('')}</table>
- <p style="margin-top:30px">Agradecemos por escolher a Pink Móveis. Ficamos à disposição e esperamos atendê-lo novamente.</p>
+ 
  <p style="margin-top:32px;text-align:right;font-weight:bold">Atenciosamente,<br>Pink Móveis</p>
  <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
  </body></html>`);
