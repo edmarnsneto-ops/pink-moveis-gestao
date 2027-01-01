@@ -40,15 +40,13 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <section id="login" class="card">
 <h1 style="color:#d94d91">🌸 Pink Móveis</h1>
 <h2>Gestão do negócio</h2>
-<p class="muted">Entre com seu e-mail. No primeiro acesso, crie sua senha neste aparelho.</p>
-<label>Usuário</label>
-<select id="email">
-<option value="edmarnsneto@gmail.com">Edmar Nunes</option>
-<option value="ticianamelo28@gmail.com">Ticiana Nunes</option>
-</select>
+<p class="muted">Acesso exclusivo da Pink Móveis.</p>
+<label>E-mail</label>
+<input id="email" type="email" value="ticianapinkmoveis@gmail.com" readonly>
 <label>Senha</label>
 <input id="password" type="password" placeholder="Digite sua senha">
 <button class="primary" style="width:100%" onclick="login()">Entrar</button>
+<button class="primary" style="width:100%;margin-top:8px;background:#83335e" onclick="createAccess()">Criar primeiro acesso</button>
 <p id="loginmsg" class="muted"></p>
 </section>
 
@@ -186,12 +184,14 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <footer>Pink Móveis Gestão • Controle interno</footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL='https://vrfkdopaybhtpfjeqxko.supabase.co';
+const SUPABASE_KEY='sb_publishable_Jl0izF3LJoHF0BJqbAZp1g_D3KpiyYt';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const KEY='pink_moveis_data_v1';
-const USERS=['edmarnsneto@gmail.com','ticianamelo28@gmail.com'];
-
-let db=JSON.parse(localStorage.getItem(KEY)||'{"sales":[],"clients":[],"expenses":[],"ads":[]}');
-let current='';
+let db={sales:[],clients:[],expenses:[],ads:[]};
+let current=null;
 
 function money(n){
  return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -200,40 +200,62 @@ function money(n){
 function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
  render();
+ if(current){
+  supabaseClient.from('pink_app_data').upsert({user_id:current.id,data:db},{onConflict:'user_id'})
+   .then(({error})=>{if(error)console.error('Falha ao sincronizar:',error.message);});
+ }
 }
 
-function login(){
- const email=document.getElementById('email').value;
- const pass=document.getElementById('password').value;
-
- if(!pass){
-  document.getElementById('loginmsg').textContent='Digite uma senha.';
+async function openApp(user){
+ current=user;
+ const {data,error}=await supabaseClient.from('pink_app_data').select('data').eq('user_id',user.id).maybeSingle();
+ if(error){
+  document.getElementById('loginmsg').textContent='Não foi possível carregar os dados. Falta concluir a configuração do banco.';
   return;
  }
-
- const key='pink_pass_'+email;
- const stored=localStorage.getItem(key);
-
- if(!stored){
-  localStorage.setItem(key,pass);
-  document.getElementById('loginmsg').textContent='Senha criada! Entre novamente.';
-  return;
+ if(data&&data.data){
+  db=data.data;
+ }else{
+  const local=JSON.parse(localStorage.getItem(KEY)||'{"sales":[],"clients":[],"expenses":[],"ads":[]}');
+  db=local;
+  const {error:insertError}=await supabaseClient.from('pink_app_data').upsert({user_id:user.id,data:db},{onConflict:'user_id'});
+  if(insertError){
+   document.getElementById('loginmsg').textContent='A conta entrou, mas falta concluir a configuração da tabela no Supabase.';
+   return;
+  }
  }
-
- if(stored!==pass){
-  document.getElementById('loginmsg').textContent='Senha incorreta.';
-  return;
- }
-
- current=email;
  document.getElementById('login').classList.add('hidden');
  document.getElementById('app').classList.remove('hidden');
- document.getElementById('welcome').textContent='Bem-vindo(a), '+(email===USERS[0]?'Edmar':'Ticiana')+'!';
+ document.getElementById('welcome').textContent='Bem-vinda à Pink Móveis!';
  render();
 }
 
-function logout(){
- current='';
+async function login(){
+ const email='ticianapinkmoveis@gmail.com';
+ const pass=document.getElementById('password').value;
+ const msg=document.getElementById('loginmsg');
+ if(!pass){msg.textContent='Digite sua senha.';return;}
+ msg.textContent='Verificando acesso...';
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password:pass});
+ if(error){msg.textContent='Não foi possível entrar. Se ainda não criou o acesso, toque em “Criar primeiro acesso”.';return;}
+ await openApp(data.user);
+}
+
+async function createAccess(){
+ const email='ticianapinkmoveis@gmail.com';
+ const pass=document.getElementById('password').value;
+ const msg=document.getElementById('loginmsg');
+ if(pass.length<6){msg.textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
+ msg.textContent='Criando acesso...';
+ const {data,error}=await supabaseClient.auth.signUp({email,password:pass});
+ if(error){msg.textContent='Não foi possível criar o acesso: '+error.message;return;}
+ if(data.session&&data.user){await openApp(data.user);}
+ else{msg.textContent='Acesso solicitado. Verifique o e-mail para confirmar a conta e depois entre.';}
+}
+
+async function logout(){
+ await supabaseClient.auth.signOut();
+ current=null;
  document.getElementById('app').classList.add('hidden');
  document.getElementById('login').classList.remove('hidden');
  document.getElementById('password').value='';
