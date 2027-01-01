@@ -276,7 +276,7 @@ function addSale(){
  };
  db.sales.unshift(sale);
 
- const existingClient=db.clients.find(c=>(c.phone||'').replace(/\\D/g,'')===sale.phone.replace(/\\D/g,'')&&sale.phone);
+ const existingClient=db.clients.find(c=>(c.phone||'').replace(/\D/g,'')===sale.phone.replace(/\D/g,'')&&sale.phone);
  if(!existingClient){
   db.clients.unshift({id:sale.id,name:sale.client,phone:sale.phone,instagram:'',notes:'Endereço de entrega: '+sale.address});
  }
