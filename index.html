@@ -157,11 +157,10 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <option>Facebook Ads</option>
 <option>Outros</option>
 </select>
-<label>Campanha</label><input id="campaign" placeholder="Nome da campanha">
 <label>Valor investido (R$)</label><input id="advalue" type="number" step="0.01">
 <label>Data</label><input id="addate" type="date">
-<label>Visualizações (opcional)</label><input id="views" type="number">
-<label>Contatos gerados (opcional)</label><input id="leads" type="number">
+<label>Contatos gerados</label><input id="leads" type="number">
+<label>Conversão de clientes</label><input id="conversions" type="number" min="0" step="1">
 <button class="primary" onclick="addAd()">Salvar anúncio</button>
 </div>
 <div class="card">
@@ -323,14 +322,13 @@ function addAd(){
  db.ads.unshift({
   id:Date.now(),
   platform:val('platform'),
-  campaign:val('campaign'),
   value:Number(val('advalue')),
   date:val('addate')||new Date().toISOString().slice(0,10),
-  views:Number(val('views')||0),
+  conversions:Number(val('conversions')||0),
   leads:Number(val('leads')||0)
  });
 
- clear(['campaign','advalue','views','leads']);
+ clear(['advalue','leads','conversions']);
  save();
  alert('Anúncio salvo!');
 }
@@ -384,7 +382,7 @@ function render(){
 
  document.getElementById('expenselist').innerHTML=db.expenses.map(e=>`<div class="item"><strong>${e.desc} — ${money(e.value)}</strong><span class="muted">${e.cat} • ${e.date}</span><br><button class="danger" onclick="del('expenses',${e.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhuma despesa.</p>';
 
- document.getElementById('adlist').innerHTML=db.ads.map(a=>`<div class="item"><strong>${a.platform} — ${money(a.value)}</strong><span class="muted">${a.campaign} • ${a.date}<br>Visualizações: ${a.views} • Contatos: ${a.leads}</span><br><button class="danger" onclick="del('ads',${a.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhum anúncio.</p>';
+ document.getElementById('adlist').innerHTML=db.ads.map(a=>`<div class="item"><strong>${a.platform} — ${money(a.value)}</strong><span class="muted">${a.date}<br>Contatos gerados: ${a.leads||0} • Conversão de clientes: ${a.conversions||0}</span><br><button class="danger" onclick="del('ads',${a.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhum anúncio.</p>';
 
  document.getElementById('recent').innerHTML=db.sales.slice(0,5).map(s=>`<div class="item">${s.client} — ${money(s.commission)} (${s.status})</div>`).join('')||'<p class="muted">Seus lançamentos aparecerão aqui.</p>';
 
