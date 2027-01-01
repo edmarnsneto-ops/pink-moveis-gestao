@@ -62,7 +62,6 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <nav>
 <button onclick="show('dashboard')">Início</button>
 <button onclick="show('sales')">Vendas</button>
-<button onclick="show('clients')">Clientes</button>
 <button onclick="show('expenses')">Despesas</button>
 <button onclick="show('ads')">Anúncios</button>
 <button onclick="show('reports')">Relatórios</button>
@@ -92,38 +91,37 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 
 <section id="sales" class="hidden">
 <div class="card">
-<h2>Registrar comissão / venda</h2>
+<h2>Registrar venda</h2>
 <label>Cliente</label><input id="sclient" placeholder="Nome do cliente">
-<label>Fábrica</label><input id="factory" placeholder="Nome da fábrica">
-<label>Produto</label><input id="product" placeholder="Ex.: sofá, mesa, guarda-roupa">
+<label>Contato (telefone)</label><input id="sphone" type="tel" placeholder="(00) 00000-0000">
+<label>Endereço de entrega</label><textarea id="saddress" placeholder="Endereço completo para entrega"></textarea>
+<label>Dia da compra</label><input id="sdate" type="date">
+<label>Previsão de entrega</label><input id="deliverydate" type="date">
 <label>Valor da venda (R$)</label><input id="salevalue" type="number" step="0.01" placeholder="0,00">
-<label>Comissão recebida pela Pink (R$)</label><input id="commission" type="number" step="0.01" placeholder="0,00">
+<label>Fornecedor</label><input id="factory" placeholder="Nome do fornecedor">
+<label>Produto</label>
+<select id="product">
+<option value="">Selecione o produto</option>
+<option>Sofá</option>
+<option>Mesa e cadeiras</option>
+<option>Cadeiras</option>
+<option>Mesas</option>
+<option>Kits</option>
+<option>Baú</option>
+<option>Cabeceira mais baú</option>
+<option>Só cabeceira</option>
+</select>
+<label>Comissão da Pink (R$)</label><input id="commission" type="number" step="0.01" placeholder="0,00">
 <label>Status da comissão</label>
 <select id="status">
 <option value="Pendente">Pendente</option>
 <option value="Recebido">Recebido</option>
 </select>
-<label>Data</label><input id="sdate" type="date">
 <button class="primary" onclick="addSale()">Salvar lançamento</button>
 </div>
 <div class="card">
 <h2>Histórico de comissões</h2>
 <div id="salelist"></div>
-</div>
-</section>
-
-<section id="clients" class="hidden">
-<div class="card">
-<h2>Novo cliente</h2>
-<label>Nome</label><input id="cname" placeholder="Nome do cliente">
-<label>Telefone / WhatsApp</label><input id="phone" placeholder="(00) 00000-0000">
-<label>Instagram</label><input id="instagram" placeholder="@usuario">
-<label>Observações</label><textarea id="notes" placeholder="Preferências, produto de interesse..."></textarea>
-<button class="primary" onclick="addClient()">Cadastrar cliente</button>
-</div>
-<div class="card">
-<h2>Clientes cadastrados</h2>
-<div id="clientlist"></div>
 </div>
 </section>
 
@@ -240,7 +238,7 @@ function logout(){
 }
 
 function show(id){
- ['dashboard','sales','clients','expenses','ads','reports'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+ ['dashboard','sales','expenses','ads','reports'].forEach(x=>document.getElementById(x).classList.add('hidden'));
  document.getElementById(id).classList.remove('hidden');
  render();
 }
@@ -254,25 +252,38 @@ function clear(ids){
 }
 
 function addSale(){
- if(!val('sclient')||Number(val('commission'))<0||val('commission')===''){
-  alert('Informe cliente e comissão.');
+ if(!val('sclient')||!val('sphone')||!val('saddress')||!val('sdate')||!val('deliverydate')||!val('salevalue')||!val('factory')||!val('product')||val('commission')===''){
+  alert('Preencha os dados da venda, entrega e comissão.');
+  return;
+ }
+ if(Number(val('salevalue'))<=0||Number(val('commission'))<0){
+  alert('Confira os valores informados.');
   return;
  }
 
- db.sales.unshift({
+ const sale={
   id:Date.now(),
   client:val('sclient'),
+  phone:val('sphone'),
+  address:val('saddress'),
   factory:val('factory'),
   product:val('product'),
-  value:Number(val('salevalue')||0),
+  value:Number(val('salevalue')),
   commission:Number(val('commission')),
   status:val('status'),
-  date:val('sdate')||new Date().toISOString().slice(0,10)
- });
+  date:val('sdate'),
+  deliveryDate:val('deliverydate')
+ };
+ db.sales.unshift(sale);
 
- clear(['sclient','factory','product','salevalue','commission']);
+ const existingClient=db.clients.find(c=>(c.phone||'').replace(/\\D/g,'')===sale.phone.replace(/\\D/g,'')&&sale.phone);
+ if(!existingClient){
+  db.clients.unshift({id:sale.id,name:sale.client,phone:sale.phone,instagram:'',notes:'Endereço de entrega: '+sale.address});
+ }
+
+ clear(['sclient','sphone','saddress','sdate','deliverydate','salevalue','factory','product','commission']);
  save();
- alert('Lançamento salvo!');
+ alert('Venda salva e cliente cadastrado automaticamente!');
 }
 
 function addClient(){
@@ -355,9 +366,9 @@ function toggleSaleStatus(id){
 
 function listSale(s){
  return `<div class="item">
- <strong>${s.client} — ${money(s.commission)}</strong>
- <span class="muted">${s.product||'Produto não informado'} • ${s.factory||'Fábrica não informada'} • ${s.date}</span>
- <p>${s.status} ${s.value?' | Venda: '+money(s.value):''}</p>
+ <strong>${s.client} — ${money(s.value||0)}</strong>
+ <span class="muted">Telefone: ${s.phone||'Não informado'}<br>Endereço de entrega: ${s.address||'Não informado'}<br>Compra: ${s.date||'—'} • Previsão de entrega: ${s.deliveryDate||'—'}<br>Fornecedor: ${s.factory||'Não informado'} • Produto: ${s.product||'Não informado'}</span>
+ <p>Comissão: ${money(s.commission)} • Status: ${s.status}</p>
  <button class="primary" onclick="toggleSaleStatus(${s.id})">${s.status==='Pendente'?'Marcar como recebido':'Marcar como pendente'}</button>
  <button class="danger" onclick="del('sales',${s.id})">Excluir</button>
  </div>`;
@@ -378,7 +389,6 @@ function render(){
 
  document.getElementById('salelist').innerHTML=db.sales.map(listSale).join('')||'<p class="muted">Nenhuma comissão cadastrada.</p>';
 
- document.getElementById('clientlist').innerHTML=db.clients.map(c=>`<div class="item"><strong>${c.name}</strong>${c.phone||''} ${c.instagram||''}<p class="muted">${c.notes||''}</p><button class="danger" onclick="del('clients',${c.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhum cliente cadastrado.</p>';
 
  document.getElementById('expenselist').innerHTML=db.expenses.map(e=>`<div class="item"><strong>${e.desc} — ${money(e.value)}</strong><span class="muted">${e.cat} • ${e.date}</span><br><button class="danger" onclick="del('expenses',${e.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhuma despesa.</p>';
 
