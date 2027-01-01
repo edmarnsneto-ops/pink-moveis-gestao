@@ -57,6 +57,7 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 </header>
 <main>
 <div class="muted" id="welcome"></div>
+<div class="muted" id="syncStatus" role="status" aria-live="polite"></div>
 <nav>
 <button onclick="show('dashboard')">Início</button>
 <button onclick="show('sales')">Vendas</button>
@@ -197,13 +198,23 @@ function money(n){
  return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 }
 
-function save(){
+async function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
  render();
- if(current){
-  supabaseClient.from('pink_app_data').upsert({user_id:current.id,data:db},{onConflict:'user_id'})
-   .then(({error})=>{if(error)console.error('Falha ao sincronizar:',error.message);});
+ const status=document.getElementById('syncStatus');
+ if(!current){
+  if(status)status.textContent='Salvo neste aparelho. Entre na sua conta para sincronizar com a nuvem.';
+  return;
  }
+ if(status)status.textContent='Salvando na nuvem...';
+ const {error}=await supabaseClient.from('pink_app_data')
+  .upsert({user_id:current.id,data:db},{onConflict:'user_id'});
+ if(error){
+  console.error('Falha ao sincronizar:',error.message);
+  if(status)status.textContent='Atenção: salvo neste aparelho, mas não foi possível sincronizar com a nuvem. Verifique a conexão e a configuração do Supabase.';
+  return;
+ }
+ if(status)status.textContent='Dados salvos e sincronizados com a nuvem.';
 }
 
 async function openApp(user){
