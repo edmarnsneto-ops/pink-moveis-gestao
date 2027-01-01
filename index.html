@@ -414,7 +414,7 @@ function generateReceipt(id){
  if(!w){alert('O navegador bloqueou a abertura do recibo. Permita pop-ups para este site e tente novamente.');return;}
  const fields=[
   ['Cliente',s.client],['Telefone',s.phone],['Endereço de entrega',s.address],
-  ['Data de entrega',s.deliveryDate],['Valor do produto',money(s.value)],
+  ['Data de entrega',s.deliveryDate],['Produto',s.product],['Valor do produto',money(s.value)],
   ['Valor do frete',money(s.freight||0)],['Observações do produto',s.productNotes]
  ];
  w.document.open();
