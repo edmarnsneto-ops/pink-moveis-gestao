@@ -410,7 +410,6 @@ function generateReceipt(id){
  const s=db.sales.find(item=>Number(item.id)===Number(id));
  if(!s){alert('Venda não encontrada.');return;}
  if(s.status!=='Recebido'){alert('O recibo só pode ser gerado quando a comissão estiver marcada como Recebido.');return;}
- const receiptNo='PM-'+String(s.id).slice(-8);
  const w=window.open('','_blank');
  if(!w){alert('O navegador bloqueou a abertura do recibo. Permita pop-ups para este site e tente novamente.');return;}
  const fields=[
@@ -431,14 +430,10 @@ function generateReceipt(id){
  .foot{margin-top:45px;color:#806b77;font-size:11px;text-align:center}
  @media print{body{margin:18mm}.total{background:#fff;border:1px solid #d94d91}}
  </style></head><body>
- <div class="top"><h1>Pink Móveis</h1><div>Recibo de compra</div><div class="num">Nº ${receiptEscape(receiptNo)}</div></div>
+ <div class="top"><h1>Pink Móveis</h1><div>Recibo de compra</div></div>
  <h2>RECIBO</h2>
  <p>A Pink Móveis agradece pela sua compra! É um prazer fazer parte desse momento. Agradecemos pela confiança e preferência.</p>
  <table>${fields.map(([k,v])=>`<tr><td>${receiptEscape(k)}</td><td>${receiptEscape(v||'—')}</td></tr>`).join('')}</table>
- <div class="total">Total da compra: ${receiptEscape(money(Number(s.value||0)+Number(s.freight||0)))}</div>
- <p style="margin-top:28px">Data de emissão: ${receiptEscape(new Date().toLocaleDateString('pt-BR'))}</p>
- <div class="sign"><div class="line"></div><b>Pink Móveis</b><br><small>Responsável pela emissão</small></div>
- <div class="foot">Documento gerado pelo sistema Pink Móveis Gestão.</div>
  <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
  </body></html>`);
  w.document.close();
