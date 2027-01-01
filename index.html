@@ -367,12 +367,56 @@ function toggleSaleStatus(id){
  save();
 }
 
+function receiptEscape(value){
+ return String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function generateReceipt(id){
+ const s=db.sales.find(item=>Number(item.id)===Number(id));
+ if(!s){alert('Venda não encontrada.');return;}
+ if(s.status!=='Recebido'){alert('O recibo só pode ser gerado quando a comissão estiver marcada como Recebido.');return;}
+ const receiptNo='PM-'+String(s.id).slice(-8);
+ const w=window.open('','_blank');
+ if(!w){alert('O navegador bloqueou a abertura do recibo. Permita pop-ups para este site e tente novamente.');return;}
+ const fields=[
+  ['Cliente',s.client],['Telefone',s.phone],['Endereço de entrega',s.address],
+  ['Data da compra',s.date],['Previsão de entrega',s.deliveryDate],['Fornecedor',s.factory],
+  ['Produto',s.product],['Observações',s.productNotes],['Valor da venda',money(s.value)],
+  ['Comissão recebida',money(s.commission)]
+ ];
+ w.document.open();
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo ${receiptEscape(receiptNo)}</title><style>
+ body{font-family:Arial,sans-serif;color:#30232b;margin:36px;line-height:1.5}
+ .top{border-bottom:3px solid #d94d91;padding-bottom:14px;margin-bottom:24px}
+ h1{color:#b83278;font-size:25px;margin:0}h2{text-align:center;margin:30px 0}
+ .num{text-align:right;color:#76576a;font-size:12px}
+ table{width:100%;border-collapse:collapse}td{padding:10px 8px;border-bottom:1px solid #eadde4;vertical-align:top}
+ td:first-child{width:38%;font-weight:bold;color:#674356}
+ .total{margin-top:24px;padding:16px;background:#fff0f7;border-radius:8px;font-size:20px;font-weight:bold}
+ .sign{margin-top:75px;text-align:center}.line{border-top:1px solid #555;width:260px;margin:0 auto 8px}
+ .foot{margin-top:45px;color:#806b77;font-size:11px;text-align:center}
+ @media print{body{margin:18mm}.total{background:#fff;border:1px solid #d94d91}}
+ </style></head><body>
+ <div class="top"><h1>Pink Móveis</h1><div>Recibo de comissão recebida</div><div class="num">Nº ${receiptEscape(receiptNo)}</div></div>
+ <h2>RECIBO</h2>
+ <p>Declaramos, para os devidos fins, que a comissão referente à venda abaixo foi registrada como <b>RECEBIDA</b> no controle da Pink Móveis.</p>
+ <table>${fields.map(([k,v])=>`<tr><td>${receiptEscape(k)}</td><td>${receiptEscape(v||'—')}</td></tr>`).join('')}</table>
+ <div class="total">Valor da comissão recebida: ${receiptEscape(money(s.commission))}</div>
+ <p style="margin-top:28px">Data de emissão: ${receiptEscape(new Date().toLocaleDateString('pt-BR'))}</p>
+ <div class="sign"><div class="line"></div><b>Pink Móveis</b><br><small>Responsável pela emissão</small></div>
+ <div class="foot">Documento gerado pelo sistema Pink Móveis Gestão.</div>
+ <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+ </body></html>`);
+ w.document.close();
+}
+
 function listSale(s){
  return `<div class="item">
  <strong>${s.client} — ${money(s.value||0)}</strong>
  <span class="muted">Telefone: ${s.phone||'Não informado'}<br>Endereço de entrega: ${s.address||'Não informado'}<br>Compra: ${s.date||'—'} • Previsão de entrega: ${s.deliveryDate||'—'}<br>Fornecedor: ${s.factory||'Não informado'} • Produto: ${s.product||'Não informado'}<br>Observações do produto: ${s.productNotes||'—'}</span>
  <p>Comissão: ${money(s.commission)} • Status: ${s.status}</p>
  <button class="primary" onclick="toggleSaleStatus(${s.id})">${s.status==='Pendente'?'Marcar como recebido':'Marcar como pendente'}</button>
+ <button class="primary" onclick="generateReceipt(${s.id})" ${s.status==='Recebido'?'':'disabled'} style="${s.status==='Recebido'?'margin-top:8px':'margin-top:8px;opacity:.45'}">Gerar recibo em PDF</button>
  <button class="danger" onclick="del('sales',${s.id})">Excluir</button>
  </div>`;
 }
