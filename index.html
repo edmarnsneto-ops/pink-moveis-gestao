@@ -64,6 +64,7 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <button onclick="show('expenses')">Despesas</button>
 <button onclick="show('ads')">Anúncios</button>
 <button onclick="show('reports')">Relatórios</button>
+<button onclick="show('tithe')">Dízimo</button>
 <button onclick="logout()">Sair</button>
 </nav>
 
@@ -182,6 +183,19 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <button class="primary" onclick="importData()">Restaurar backup</button>
 </div>
 </section>
+
+<section id="tithe" class="hidden">
+<div class="card">
+<h2>Controle do dízimo</h2>
+<div class="metric"><small>Total de dízimo acumulado nesta semana</small><strong id="titheTotal">R$ 0,00</strong></div>
+<p class="muted" id="tithePeriod">Semana atual: —</p>
+<p class="muted">O sistema separa automaticamente 10% de cada comissão marcada como Recebido. O acumulado começa novamente todo domingo à meia-noite, no horário de Fortaleza. O histórico das comissões não é apagado.</p>
+</div>
+<div class="card">
+<h2>Comissões consideradas nesta semana</h2>
+<div id="titheList"></div>
+</div>
+</section>
 </main>
 <footer>Pink Móveis Gestão • Controle interno</footer>
 </div>
@@ -274,7 +288,7 @@ async function logout(){
 }
 
 function show(id){
- ['dashboard','sales','expenses','ads','reports'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+ ['dashboard','sales','expenses','ads','reports','tithe'].forEach(x=>document.getElementById(x).classList.add('hidden'));
  document.getElementById(id).classList.remove('hidden');
  render();
 }
@@ -397,7 +411,13 @@ function toggleSaleStatus(id){
   return;
  }
 
- sale.status=sale.status==='Pendente'?'Recebido':'Pendente';
+ if(sale.status==='Pendente'){
+  sale.status='Recebido';
+  sale.receivedAt=new Date().toISOString();
+ }else{
+  sale.status='Pendente';
+  sale.receivedAt=null;
+ }
 
  save();
 }
@@ -460,6 +480,38 @@ function listSale(s){
  </div>`;
 }
 
+function fortalezaDateKey(date){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Fortaleza',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const part={};
+ parts.forEach(p=>part[p.type]=p.value);
+ return `${part.year}-${part.month}-${part.day}`;
+}
+
+function titheWeekStart(date){
+ const key=fortalezaDateKey(date);
+ const noonUtc=new Date(`${key}T12:00:00Z`);
+ const day=noonUtc.getUTCDay();
+ noonUtc.setUTCDate(noonUtc.getUTCDate()-day);
+ return noonUtc.toISOString().slice(0,10);
+}
+
+function renderTithe(){
+ const now=new Date();
+ const weekStart=titheWeekStart(now);
+ const receivedThisWeek=db.sales.filter(s=>s.status==='Recebido'&&s.receivedAt&&fortalezaDateKey(new Date(s.receivedAt))>=weekStart&&fortalezaDateKey(new Date(s.receivedAt))<=fortalezaDateKey(now));
+ const total=receivedThisWeek.reduce((sum,s)=>sum+Math.round(Number(s.commission||0)*10),0);
+ document.getElementById('titheTotal').textContent=money(total/100);
+ const start=new Date(`${weekStart}T12:00:00Z`);
+ const end=new Date(start);
+ end.setUTCDate(end.getUTCDate()+6);
+ const fmt=d=>new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}).format(d);
+ document.getElementById('tithePeriod').textContent=`Semana atual: ${fmt(start)} a ${fmt(end)} (horário de Fortaleza)`;
+ document.getElementById('titheList').innerHTML=receivedThisWeek.map(s=>{
+  const tithe=Math.round(Number(s.commission||0)*10)/100;
+  return `<div class="item"><strong>${receiptEscape(s.client)} — ${money(tithe)}</strong><span class="muted">Comissão recebida: ${money(s.commission)} • 10% • ${new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Fortaleza',dateStyle:'short',timeStyle:'short'}).format(new Date(s.receivedAt))}</span></div>`;
+ }).join('')||'<p class="muted">Nenhuma comissão recebida nesta semana.</p>';
+}
+
 function render(){
  const total=db.sales.reduce((a,x)=>a+Number(x.commission||0),0);
  const received=db.sales.filter(x=>x.status==='Recebido').reduce((a,x)=>a+Number(x.commission||0),0);
@@ -482,8 +534,12 @@ function render(){
 
  document.getElementById('recent').innerHTML=db.sales.slice(0,5).map(s=>`<div class="item">${s.client} — ${money(s.commission)} (${s.status})</div>`).join('')||'<p class="muted">Seus lançamentos aparecerão aqui.</p>';
 
+ renderTithe();
+
  document.getElementById('report').innerHTML=`<p>Vendas registradas: <b>${db.sales.length}</b></p><p>Clientes: <b>${db.clients.length}</b></p><p>Comissões totais: <b>${money(total)}</b></p><p>Comissões recebidas: <b>${money(received)}</b></p><p>Comissões pendentes: <b>${money(pending)}</b></p><p>Despesas: <b>${money(expenses)}</b></p><p>Tráfego pago: <b>${money(ads)}</b></p><p>Resultado recebido após despesas: <b>${money(received-expenses-ads)}</b></p>`;
 }
+
+setInterval(()=>{if(current&&!document.getElementById('app').classList.contains('hidden'))renderTithe();},30000);
 
 function exportData(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
