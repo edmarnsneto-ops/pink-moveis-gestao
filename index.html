@@ -480,7 +480,7 @@ function generateReceipt(id){
  <h2>RECIBO</h2>
  <p>Agradecemos por escolher a Pink Móveis. Ficamos à disposição e esperamos atendê-lo novamente.</p>
  <table>${fields.map(([k,v])=>`<tr><td>${receiptEscape(k)}</td><td>${receiptEscape(v||'—')}</td></tr>`).join('')}</table>
- <p style="margin-top:18px;padding:10px;border:1px solid #eadde4;border-radius:7px;font-size:11px"><strong>GARANTIA:</strong> O produto possui garantia de 90 (noventa) dias corridos, contados a partir da data do recebimento do produto pelo cliente.</p>
+ <div style="margin-top:18px;padding:12px;border:1px solid #eadde4;border-radius:7px;font-size:11px;line-height:1.5"><strong>GARANTIA E PÓS-VENDA</strong><br>Seu móvel conta com 90 dias de garantia, conforme as condições de cobertura.<br>Para orientações sobre os cuidados com seu móvel, dúvidas sobre a garantia ou ajuda após a entrega, entre em contato com nosso atendimento de <strong>PÓS-VENDA pelo WhatsApp:</strong><br><a href="https://wa.me/5585921743069" style="color:#b83278;font-weight:bold;text-decoration:none">(85) 92174-3069</a><br>Estamos à disposição para ajudar!</div>
  <p style="margin-top:18px;text-align:right;font-size:11px;color:#806b77"><strong>Siga nossas redes e acompanhe as novidades.</strong><br>Instagram: @pinkmoveis_<br>Facebook: Pink Móveis</p>
  <p style="margin-top:32px;text-align:right;font-weight:bold">Atenciosamente,<br>Pink Móveis</p>
  <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
