@@ -473,9 +473,14 @@ function generateReceipt(id){
   h1{font-size:20px}h2{margin:10px 0;font-size:16px}
   td{padding:5px 7px}
   p{margin-top:10px!important;margin-bottom:10px!important}
-  table,.top,p{break-inside:avoid;page-break-inside:avoid}
+  table,.top,p{break-inside:avoid;page-break-inside:avoid}\n  .actions{display:none!important}
  }
  </style></head><body>
+ <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+ <button onclick="window.print()" style="background:#d94d91;color:white;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer">Salvar / baixar PDF</button>
+ <button onclick="sendReceiptWhatsApp()" style="background:#25D366;color:white;border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer">Enviar pelo WhatsApp</button>
+ </div>
+ <p class="actions" style="font-size:11px;color:#806b77">Salve primeiro o recibo em PDF. Depois toque em “Enviar pelo WhatsApp” e anexe o arquivo na conversa do cliente.</p>
  <div class="top"><h1>Pink Móveis</h1><div>Recibo de compra</div></div>
  <h2>RECIBO</h2>
  <p>Agradecemos por escolher a Pink Móveis. Ficamos à disposição e esperamos atendê-lo novamente.</p>
@@ -483,7 +488,17 @@ function generateReceipt(id){
  <div style="margin-top:18px;padding:12px;border:1px solid #eadde4;border-radius:7px;font-size:11px;line-height:1.5"><strong>GARANTIA E PÓS-VENDA</strong><br>Seu móvel conta com 90 dias de garantia, conforme as condições de cobertura.<br>Para orientações sobre os cuidados com seu móvel, dúvidas sobre a garantia ou ajuda após a entrega, entre em contato com nosso atendimento de <strong>PÓS-VENDA pelo WhatsApp:</strong><br><a href="https://wa.me/5585921743069" style="color:#b83278;font-weight:bold;text-decoration:none">(85) 92174-3069</a><br>Estamos à disposição para ajudar!</div>
  <p style="margin-top:18px;text-align:right;font-size:11px;color:#806b77"><strong>Siga nossas redes e acompanhe as novidades.</strong><br>Instagram: @pinkmoveis_<br>Facebook: Pink Móveis</p>
  <p style="margin-top:32px;text-align:right;font-weight:bold">Atenciosamente,<br>Pink Móveis</p>
- <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+ <script>
+ function sendReceiptWhatsApp(){
+  const rawPhone=${JSON.stringify(s.phone||'')};
+  const digits=rawPhone.replace(/\\D/g,'');
+  if(!digits){alert('Este cliente não possui telefone cadastrado.');return;}
+  const full=digits.startsWith('55')?digits:'55'+digits;
+  const message='Olá! Segue o recibo da sua compra na Pink Móveis. Anexe nesta conversa o PDF que você acabou de salvar.';
+  window.open('https://wa.me/'+full+'?text='+encodeURIComponent(message),'_blank');
+ }
+ window.onload=()=>setTimeout(()=>window.print(),300);
+ <\/script>
  </body></html>`);
  w.document.close();
 }
