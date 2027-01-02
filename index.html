@@ -405,8 +405,12 @@ function del(type,id){
 /* FUNÇÃO CORRIGIDA: ALTERAR STATUS DA COMISSÃO */
 function toggleSaleStatus(id){
  const sale=db.sales.find(item=>Number(item.id)===Number(id));
- if(!sale){alert('Lançamento não encontrado.');return;}
- if(sale.status==='Cancelada'){alert('Esta venda está cancelada e não pode ter o status alterado.');return;}
+
+ if(!sale){
+  alert('Lançamento não encontrado.');
+  return;
+ }
+
  if(sale.status==='Pendente'){
   sale.status='Recebido';
   sale.receivedAt=new Date().toISOString();
@@ -414,18 +418,8 @@ function toggleSaleStatus(id){
   sale.status='Pendente';
   sale.receivedAt=null;
  }
- save();
-}
 
-function cancelReceivedSale(id){
- const sale=db.sales.find(item=>Number(item.id)===Number(id));
- if(!sale){alert('Venda não encontrada.');return;}
- if(sale.status!=='Recebido'){alert('Só é possível cancelar por esta opção uma venda cuja comissão já foi recebida.');return;}
- if(!confirm(`Confirma o cancelamento de ${sale.client}? A comissão de ${money(sale.commission)} será retirada dos valores recebidos e o dízimo será ajustado. O registro será mantido no histórico.`))return;
- sale.status='Cancelada';
- sale.canceledAt=new Date().toISOString();
  save();
- alert('Venda cancelada. A comissão foi retirada dos totais e o dízimo foi ajustado.');
 }
 
 function receiptEscape(value){
@@ -476,14 +470,12 @@ function generateReceipt(id){
 }
 
 function listSale(s){
- const canceled=s.status==='Cancelada';
  return `<div class="item">
- <strong>${receiptEscape(s.client)} — ${money(s.value||0)}</strong>
- <span class="muted">Telefone: ${receiptEscape(s.phone||'Não informado')}<br>Endereço de entrega: ${receiptEscape(s.address||'Não informado')}<br>Entrega: ${receiptEscape(s.deliveryDate||'—')}<br>Produto: ${receiptEscape(s.product||'Não informado')} • Valor do produto: ${money(s.value||0)} • Frete: ${money(s.freight||0)}<br>Observações do produto: ${receiptEscape(s.productNotes||'—')}</span>
- <p>Comissão: ${money(s.commission)} • Status: ${canceled?'Cancelada':s.status}</p>
- ${canceled?`<p class="muted">Cancelada em: ${s.canceledAt?new Date(s.canceledAt).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'}):'—'}. Comissão retirada dos totais.</p>`:`<button class="primary" onclick="toggleSaleStatus(${s.id})">${s.status==='Pendente'?'Marcar como recebido':'Marcar como pendente'}</button>`}
- <button class="primary" onclick="generateReceipt(${s.id})" ${s.status==='Recebido'?'':'disabled'} style="margin-top:8px;${s.status==='Recebido'?'':'opacity:.45'}">Gerar recibo em PDF</button>
- ${s.status==='Recebido'?`<button class="danger" style="margin-top:8px" onclick="cancelReceivedSale(${s.id})">Cancelar venda e estornar comissão</button>`:''}
+ <strong>${s.client} — ${money(s.value||0)}</strong>
+ <span class="muted">Telefone: ${s.phone||'Não informado'}<br>Endereço de entrega: ${s.address||'Não informado'}<br>Entrega: ${s.deliveryDate||'—'}<br>Produto: ${s.product||'Não informado'} • Valor do produto: ${money(s.value||0)} • Frete: ${money(s.freight||0)}<br>Observações do produto: ${s.productNotes||'—'}</span>
+ <p>Comissão: ${money(s.commission)} • Status: ${s.status}</p>
+ <button class="primary" onclick="toggleSaleStatus(${s.id})">${s.status==='Pendente'?'Marcar como recebido':'Marcar como pendente'}</button>
+ <button class="primary" onclick="generateReceipt(${s.id})" ${s.status==='Recebido'?'':'disabled'} style="${s.status==='Recebido'?'margin-top:8px':'margin-top:8px;opacity:.45'}">Gerar recibo em PDF</button>
  <button class="danger" onclick="del('sales',${s.id})">Excluir</button>
  </div>`;
 }
@@ -531,10 +523,9 @@ function renderTithe(){
 }
 
 function render(){
- const activeSales=db.sales.filter(x=>x.status!=='Cancelada');
- const total=activeSales.reduce((a,x)=>a+Number(x.commission||0),0);
- const received=activeSales.filter(x=>x.status==='Recebido').reduce((a,x)=>a+Number(x.commission||0),0);
- const pending=activeSales.filter(x=>x.status==='Pendente').reduce((a,x)=>a+Number(x.commission||0),0);
+ const total=db.sales.reduce((a,x)=>a+Number(x.commission||0),0);
+ const received=db.sales.filter(x=>x.status==='Recebido').reduce((a,x)=>a+Number(x.commission||0),0);
+ const pending=total-received;
  const expenses=db.expenses.reduce((a,x)=>a+Number(x.value||0),0);
  const ads=db.ads.reduce((a,x)=>a+Number(x.value||0),0);
 
@@ -555,7 +546,7 @@ function render(){
 
  renderTithe();
 
- document.getElementById('report').innerHTML=`<p>Vendas registradas: <b>${activeSales.length}</b></p><p>Vendas canceladas: <b>${db.sales.filter(x=>x.status==='Cancelada').length}</b></p><p>Clientes: <b>${db.clients.length}</b></p><p>Comissões totais: <b>${money(total)}</b></p><p>Comissões recebidas: <b>${money(received)}</b></p><p>Comissões pendentes: <b>${money(pending)}</b></p><p>Despesas: <b>${money(expenses)}</b></p><p>Tráfego pago: <b>${money(ads)}</b></p><p>Resultado recebido após despesas: <b>${money(received-expenses-ads)}</b></p>`;
+ document.getElementById('report').innerHTML=`<p>Vendas registradas: <b>${db.sales.length}</b></p><p>Clientes: <b>${db.clients.length}</b></p><p>Comissões totais: <b>${money(total)}</b></p><p>Comissões recebidas: <b>${money(received)}</b></p><p>Comissões pendentes: <b>${money(pending)}</b></p><p>Despesas: <b>${money(expenses)}</b></p><p>Tráfego pago: <b>${money(ads)}</b></p><p>Resultado recebido após despesas: <b>${money(received-expenses-ads)}</b></p>`;
 }
 
 setInterval(()=>{if(current&&!document.getElementById('app').classList.contains('hidden'))renderTithe();},30000);
