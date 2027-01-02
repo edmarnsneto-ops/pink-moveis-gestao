@@ -497,7 +497,7 @@ function generateReceipt(id){
   const message='Olá! Segue o recibo da sua compra na Pink Móveis. Anexe nesta conversa o PDF que você acabou de salvar.';
   window.open('https://wa.me/'+full+'?text='+encodeURIComponent(message),'_blank');
  }
- window.onload=()=>setTimeout(()=>window.print(),300);
+ // A impressão fica sob comando do usuário pelos botões acima.
  <\/script>
  </body></html>`);
  w.document.close();
