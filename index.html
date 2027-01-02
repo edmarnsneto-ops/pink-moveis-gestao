@@ -220,6 +220,14 @@ function money(n){
  return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 }
 
+const RECEIVED_RETENTION_MS=90*24*60*60*1000;
+function purgeExpiredReceivedSales(){
+ const now=Date.now();
+ const before=db.sales.length;
+ db.sales=db.sales.filter(s=>!(s.status==='Recebido'&&s.receivedAt&&now-new Date(s.receivedAt).getTime()>=RECEIVED_RETENTION_MS));
+ return before-db.sales.length;
+}
+
 async function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
  render();
@@ -260,7 +268,8 @@ async function openApp(user){
  document.getElementById('login').classList.add('hidden');
  document.getElementById('app').classList.remove('hidden');
  document.getElementById('welcome').textContent='Bem-vinda à Pink Móveis!';
- render();
+ if(purgeExpiredReceivedSales()) await save();
+ else render();
 }
 
 async function login(){
@@ -440,9 +449,10 @@ function generateReceipt(id){
  if(s.status!=='Recebido'){alert('O recibo só pode ser gerado quando a comissão estiver marcada como Recebido.');return;}
  const w=window.open('','_blank');
  if(!w){alert('O navegador bloqueou a abertura do recibo. Permita pop-ups para este site e tente novamente.');return;}
+ const receivedDate=s.receivedAt?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Fortaleza',dateStyle:'short',timeStyle:'short'}).format(new Date(s.receivedAt)):'Não registrada';
  const fields=[
   ['Cliente',s.client],['Telefone',s.phone],['Endereço de entrega',s.address],
-  ['Data de entrega',s.deliveryDate],['Produto',s.product],['Valor do produto',money(s.value)],
+  ['Data de entrega',s.deliveryDate],['Data do recebimento',receivedDate],['Produto',s.product],['Valor do produto',money(s.value)],
   ['Valor do frete',money(s.freight||0)],['Observações do produto',s.productNotes]
  ];
  w.document.open();
@@ -470,7 +480,8 @@ function generateReceipt(id){
  <h2>RECIBO</h2>
  <p>Agradecemos por escolher a Pink Móveis. Ficamos à disposição e esperamos atendê-lo novamente.</p>
  <table>${fields.map(([k,v])=>`<tr><td>${receiptEscape(k)}</td><td>${receiptEscape(v||'—')}</td></tr>`).join('')}</table>
- <p style="margin-top:26px;text-align:right;font-size:11px;color:#806b77"><strong>Siga nossas redes e acompanhe as novidades.</strong><br>Instagram: @pinkmoveis_<br>Facebook: Pink Móveis</p>
+ <p style="margin-top:18px;padding:10px;border:1px solid #eadde4;border-radius:7px;font-size:11px"><strong>GARANTIA:</strong> O produto possui garantia de 90 (noventa) dias corridos, contados a partir da data do recebimento do produto pelo cliente.</p>
+ <p style="margin-top:18px;text-align:right;font-size:11px;color:#806b77"><strong>Siga nossas redes e acompanhe as novidades.</strong><br>Instagram: @pinkmoveis_<br>Facebook: Pink Móveis</p>
  <p style="margin-top:32px;text-align:right;font-weight:bold">Atenciosamente,<br>Pink Móveis</p>
  <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
  </body></html>`);
@@ -560,7 +571,12 @@ function render(){
  document.getElementById('report').innerHTML=`<p>Vendas registradas: <b>${db.sales.length}</b></p><p>Clientes: <b>${db.clients.length}</b></p><p>Comissões totais: <b>${money(total)}</b></p><p>Comissões recebidas: <b>${money(received)}</b></p><p>Comissões pendentes: <b>${money(pending)}</b></p><p>Despesas: <b>${money(expenses)}</b></p><p>Tráfego pago: <b>${money(ads)}</b></p><p>Resultado recebido após despesas: <b>${money(received-expenses-ads)}</b></p>`;
 }
 
-setInterval(()=>{if(current&&!document.getElementById('app').classList.contains('hidden'))renderTithe();},30000);
+setInterval(()=>{
+ if(current&&!document.getElementById('app').classList.contains('hidden')){
+  if(purgeExpiredReceivedSales()) save();
+  else renderTithe();
+ }
+},30000);
 
 function exportData(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
