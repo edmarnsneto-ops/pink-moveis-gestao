@@ -61,6 +61,8 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <nav>
 <button onclick="show('dashboard')">Início</button>
 <button onclick="show('sales')">Vendas</button>
+<button onclick="show('pendings')">Pendentes</button>
+<button onclick="show('receivedSales')">Recebidos</button>
 <button onclick="show('expenses')">Despesas</button>
 <button onclick="show('ads')">Anúncios</button>
 <button onclick="show('reports')">Relatórios</button>
@@ -115,16 +117,21 @@ footer{text-align:center;color:#987d8b;font-size:12px;padding:20px}
 <label>Observações do produto</label>
 <textarea id="productnotes" rows="5" style="font-size:18px;min-height:145px;resize:vertical" placeholder="Digite detalhes do produto, medidas, cor, tecido, acabamento ou outras informações..."></textarea>
 <label>Comissão da Pink (R$)</label><input id="commission" type="number" step="0.01" placeholder="0,00">
-<label>Status da comissão</label>
-<select id="status">
-<option value="Pendente">Pendente</option>
-<option value="Recebido">Recebido</option>
-</select>
 <button class="primary" onclick="addSale()">Salvar lançamento</button>
 </div>
+</section>
+
+<section id="pendings" class="hidden">
 <div class="card">
-<h2>Histórico de comissões</h2>
-<div id="salelist"></div>
+<h2>Comissões pendentes</h2>
+<div id="pendinglist"></div>
+</div>
+</section>
+
+<section id="receivedSales" class="hidden">
+<div class="card">
+<h2>Comissões recebidas</h2>
+<div id="receivedlist"></div>
 </div>
 </section>
 
@@ -288,7 +295,7 @@ async function logout(){
 }
 
 function show(id){
- ['dashboard','sales','expenses','ads','reports','tithe'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+ ['dashboard','sales','pendings','receivedSales','expenses','ads','reports','tithe'].forEach(x=>document.getElementById(x).classList.add('hidden'));
  document.getElementById(id).classList.remove('hidden');
  render();
 }
@@ -322,7 +329,7 @@ function addSale(){
   value:Number(val('salevalue')),
   freight:Number(val('freight')||0),
   commission:Number(val('commission')),
-  status:val('status'),
+  status:'Pendente',
   date:val('sdate'),
   deliveryDate:val('deliverydate')
  };
@@ -335,7 +342,8 @@ function addSale(){
 
  clear(['sclient','sphone','saddress','sdate','deliverydate','salevalue','freight','factory','product','productnotes','commission']);
  save();
- alert('Venda salva e cliente cadastrado automaticamente!');
+ show('pendings');
+ alert('Venda salva! Ela já está na aba Pendentes.');
 }
 
 function addClient(){
@@ -535,7 +543,10 @@ function render(){
  document.getElementById('totalExpenses').textContent=money(expenses+ads);
  document.getElementById('profit').textContent=money(received-expenses-ads);
 
- document.getElementById('salelist').innerHTML=db.sales.map(listSale).join('')||'<p class="muted">Nenhuma comissão cadastrada.</p>';
+ const pendingSales=db.sales.filter(s=>s.status==='Pendente');
+ const receivedSales=db.sales.filter(s=>s.status==='Recebido');
+ document.getElementById('pendinglist').innerHTML=pendingSales.map(listSale).join('')||'<p class="muted">Nenhuma comissão pendente.</p>';
+ document.getElementById('receivedlist').innerHTML=receivedSales.map(listSale).join('')||'<p class="muted">Nenhuma comissão recebida.</p>';
 
 
  document.getElementById('expenselist').innerHTML=db.expenses.map(e=>`<div class="item"><strong>${e.desc} — ${money(e.value)}</strong><span class="muted">${e.cat} • ${e.date}</span><br><button class="danger" onclick="del('expenses',${e.id})">Excluir</button></div>`).join('')||'<p class="muted">Nenhuma despesa.</p>';
